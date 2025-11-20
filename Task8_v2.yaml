@@ -1,0 +1,374 @@
+openapi: 3.0.3
+info:
+  title: Student API
+  description: "API для управления сущностью \"Student\" — CRUD операции: создание, чтение (список и единичная запись), обновление, удаление."
+  version: "1.0.0"
+  contact:
+    name: "Евгений Гузовский" 
+    email: "skillzar13@gmail.com" 
+servers:
+  - url: "http://localhost:8080/api"
+    description: "Локальный сервер разработки"
+paths:
+  /students:
+    get:
+      summary: "Получить список студентов"
+      description: "Возвращает список студентов"
+      parameters:
+        - name: page
+          in: query
+          description: "Номер страницы (начиная с 1)"
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          description: "Размер страницы"
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: major
+          in: query
+          description: "Фильтр по специальности (major)"
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: "Список студентов получен"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  page:
+                    type: integer
+                    example: 1
+                  size:
+                    type: integer
+                    example: 20
+                  total:
+                    type: integer
+                    example: 345
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Student'
+        "400":
+          description: "Неверные параметры запроса"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: "Внутренняя ошибка сервера"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: "Создать нового студента"
+      description: "Добавляет студента в систему."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentCreate'
+      responses:
+        "201":
+          description: "Студент успешно создан"
+          headers:
+            Location:
+              description: "URL созданного ресурса"
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        "400":
+          description: "Неверные данные (валидация не пройдена)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: "Конфликт (например, email уже используется)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: "Внутренняя ошибка сервера"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /students/{studentId}:
+    parameters:
+      - name: studentId
+        in: path
+        required: true
+        description: "Идентификатор студента"
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      summary: "Получить информацию по студенту"
+      responses:
+        "200":
+          description: "Информация о студенте"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        "404":
+          description: "Студент не найден"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "400":
+          description: "Неверный идентификатор"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: "Заменить/обновить информацию о студенте"
+      description: "Полное обновление записи студента (PUT). Поля, не переданные в теле — считаются пустыми/заменёнными согласно бизнес-логике сервера."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentUpdate'
+      responses:
+        "200":
+          description: "Студент успешно обновлён"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        "400":
+          description: "Неверные данные"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "404":
+          description: "Студент не найден"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "409":
+          description: "Конфликт при обновлении (например, email уже существует у другого студента)"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: "Внутренняя ошибка сервера"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: "Удалить студента"
+      description: "Удаление студента по идентификатору."
+      responses:
+        "204":
+          description: "Студент успешно удалён (нет содержимого)"
+        "404":
+          description: "Студент не найден"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "400":
+          description: "Неверный идентификатор"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        "500":
+          description: "Внутренняя ошибка сервера"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          description: "Уникальный идентификатор студента"
+          example: 1
+        firstName:
+          type: string
+          description: "Имя"
+          example: "Евгений"
+        lastName:
+          type: string
+          description: "Фамилия"
+          example: "Гузовский"
+        email:
+          type: string
+          format: email
+          description: "Электронная почта, уникальное поле"
+          example: "skillzar13@gmail.com"
+        dateOfBirth:
+          type: string
+          format: date
+          description: "Дата рождения"
+          example: "2005-03-11"
+        enrollmentDate:
+          type: string
+          format: date
+          description: "Дата поступления"
+          example: "2025-11-01"
+        major:
+          type: string
+          description: "Специальность"
+          example: "SA"
+        gpa:
+          type: number
+          format: float
+          description: "Средний балл"
+          example: 8.75
+        status:
+          type: string
+          description: "Статус студента"
+          enum:
+            - active
+            - graduated
+            - suspended
+            - expelled
+          example: active
+        notes:
+          type: string
+          description: "Дополнительные заметки"
+          example: "Участник обменной программы"
+      required:
+        - id
+        - firstName
+        - lastName
+        - email
+        - enrollmentDate
+
+    StudentCreate:
+      type: object
+      properties:
+        firstName:
+          type: string
+          example: "Евгений"
+        lastName:
+          type: string
+          example: "Гузовский"
+        email:
+          type: string
+          format: email
+          example: "skillzar13@gmail.com"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "2005-03-11"
+        enrollmentDate:
+          type: string
+          format: date
+          example: "2025-11-01"
+        major:
+          type: string
+          example: "SA"
+        gpa:
+          type: number
+          format: float
+          example: 8.75
+        status:
+          type: string
+          enum: [active, graduated, suspended, expelled]
+          example: active
+        notes:
+          type: string
+      required:
+        - firstName
+        - lastName
+        - email
+        - enrollmentDate
+
+    StudentUpdate:
+      type: object
+      description: "Схема для обновления. Поля необязательны, но email если указан должен быть уникальным."
+      properties:
+        firstName:
+          type: string
+          example: "Евгений"
+        lastName:
+          type: string
+          example: "Гузовский"
+        email:
+          type: string
+          format: email
+          example: "skillzar13@gmail.com"
+        dateOfBirth:
+          type: string
+          format: date
+          example: "2005-03-11"
+        enrollmentDate:
+          type: string
+          format: date
+          example: "2025-11-01"
+        major:
+          type: string
+          example: "SA"
+        gpa:
+          type: number
+          format: float
+          example: 8.75
+        status:
+          type: string
+          enum: [active, graduated, suspended, expelled]
+          example: active
+        notes:
+          type: string
+
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: "Validation failed: email is required"
+        details:
+          type: array
+          items:
+            type: string
+          example: ["email is required", "enrollmentDate must be a valid date"]
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Students
+    description: "Операции над ресурсом Student"
+externalDocs:
+  description: "Примечание"
+  url: "http://example.com/docs"
